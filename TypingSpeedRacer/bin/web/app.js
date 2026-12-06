@@ -16,6 +16,15 @@ let current = {
 let metric = 'cpm';
 let leaderDuration = 15;
 
+// API CONNECTION
+const API_BASE = 'https://typing-speed3.onrender.com';
+
+async function api(url, opts) {
+    const r = await fetch(API_BASE + url, opts);
+    if (!r.ok) throw new Error(await r.text());
+    return r;
+}
+
 // FEATURE CARDS
 const cards = [
     ['⌨️', 'Quick Practice', 'Warm up with words and sentences.', 'quick', 'green'],
@@ -38,14 +47,7 @@ document.querySelectorAll('[data-go]').forEach(b =>
     b.onclick = () => openModule(b.dataset.go)
 );
 
-// API
-async function api(url, opts) {
-    const r = await fetch(url, opts);
-    if (!r.ok) throw new Error(await r.text());
-    return r;
-}
-
-// UPDATED PROFILE REFRESH
+// PROFILE REFRESH
 async function refresh() {
     const savedName =
         localStorage.getItem('typingSpeedRacerName') || '';
@@ -56,7 +58,10 @@ async function refresh() {
 
         db = {
             ...remoteData,
-            name: remoteData.name || savedName
+            name: remoteData.name || savedName,
+            results: Array.isArray(remoteData.results)
+                ? remoteData.results
+                : []
         };
 
     } catch (e) {
@@ -631,7 +636,7 @@ $('profileBtn').onclick = openProfile;
 $('closeModal').onclick = () =>
     $('profileModal').classList.add('hidden');
 
-// UPDATED SAVE NAME
+// SAVE NAME
 $('saveName').onclick = async () => {
     const name = $('nameInput').value.trim();
 
@@ -640,18 +645,14 @@ $('saveName').onclick = async () => {
         return;
     }
 
-    // SAVE NAME IN BROWSER
     localStorage.setItem('typingSpeedRacerName', name);
 
-    // UPDATE PROFILE
     db.name = name;
 
     $('profileName').textContent = name;
 
-    // CLOSE POPUP
     $('profileModal').classList.add('hidden');
 
-    // SYNC WITH BACKEND IF AVAILABLE
     try {
         await api('/api/profile', {
             method: 'POST',
