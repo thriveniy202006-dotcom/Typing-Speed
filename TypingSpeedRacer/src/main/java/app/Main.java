@@ -217,57 +217,50 @@ public class Main {
             send(x, 400, "text/plain", "Invalid name");
         }
     }
+static synchronized void result(HttpExchange x) throws IOException {
 
-    static synchronized void result(HttpExchange x) throws IOException {
+    if (!"POST".equals(x.getRequestMethod())) {
+        send(x, 405, "text/plain", "POST required");
+        return;
+    }
 
-        if (!"POST".equals(x.getRequestMethod())) {
-            send(x, 405, "text/plain", "POST required");
+    try {
+        Map<String, String> p = params(read(x));
+
+        // Get the name sent by this player's own browser
+        String name = p.getOrDefault("name", "").trim();
+
+        if (name.isEmpty() || name.length() > 40) {
+            send(x, 400, "text/plain",
+                "Enter a valid player name.");
             return;
         }
 
-        try {
+        String line =
+            enc(name) + "," +
+            enc(p.getOrDefault("type", "Practice")) + "," +
+            num(p, "duration") + "," +
+            num(p, "wpm") + "," +
+            num(p, "cpm") + "," +
+            num(p, "accuracy") + "," +
+            num(p, "mistakes") + "," +
+            num(p, "seconds") + "," +
+            enc(LocalDate.now().toString()) + "," +
+            enc(p.getOrDefault("round", "")) + "\n";
 
-            Map<String, String> p = params(read(x));
+        Files.write(
+            RESULTS,
+            line.getBytes(StandardCharsets.UTF_8),
+            StandardOpenOption.CREATE,
+            StandardOpenOption.APPEND
+        );
 
-            String name = Files.exists(PROFILE)
-                ? new String(
-                    Files.readAllBytes(PROFILE),
-                    StandardCharsets.UTF_8
-                )
-                : "";
+        send(x, 200, "text/plain", "Saved");
 
-            if (name.trim().isEmpty()) {
-                send(x, 400, "text/plain",
-                    "Set your profile name first.");
-                return;
-            }
-
-            String line =
-                enc(name) + "," +
-                enc(p.getOrDefault("type", "Practice")) + "," +
-                num(p, "duration") + "," +
-                num(p, "wpm") + "," +
-                num(p, "cpm") + "," +
-                num(p, "accuracy") + "," +
-                num(p, "mistakes") + "," +
-                num(p, "seconds") + "," +
-                enc(LocalDate.now().toString()) + "," +
-                enc(p.getOrDefault("round", "")) + "\n";
-
-            Files.write(
-                RESULTS,
-                line.getBytes(StandardCharsets.UTF_8),
-                StandardOpenOption.CREATE,
-                StandardOpenOption.APPEND
-            );
-
-            send(x, 200, "text/plain", "Saved");
-
-        } catch (Exception e) {
-
-            send(x, 400, "text/plain", "Could not save result");
-        }
+    } catch (Exception e) {
+        send(x, 400, "text/plain", "Could not save result");
     }
+}
 
     static String num(Map<String, String> p, String k) {
 
