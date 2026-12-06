@@ -576,12 +576,21 @@ async function finish() {
     $('homeAgain').onclick = goHome;
 
     try {
+        // Send this device's own saved name with its result.
+        const playerName =
+            localStorage.getItem('typingSpeedRacerName') || db.name || '';
+
+        if (!playerName.trim()) {
+            throw new Error('Please save your player name first.');
+        }
+
         await api('/api/result', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded'
             },
             body: new URLSearchParams({
+                name: playerName,
                 type: current.type,
                 duration: current.duration,
                 wpm,
@@ -629,7 +638,7 @@ $('saveName').onclick = async () => {
         return;
     }
 
-    // SAVE NAME IN THIS BROWSER
+    // Save name separately in this browser/device.
     localStorage.setItem('typingSpeedRacerName', name);
 
     db.name = name;
@@ -637,6 +646,8 @@ $('saveName').onclick = async () => {
 
     $('profileModal').classList.add('hidden');
 
+    // This endpoint still saves a shared profile for compatibility.
+    // Ranking results no longer depend on this shared profile.
     try {
         await api('/api/profile', {
             method: 'POST',
