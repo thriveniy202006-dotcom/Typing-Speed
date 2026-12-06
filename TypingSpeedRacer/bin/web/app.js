@@ -58,23 +58,22 @@ async function refresh() {
 
         db = {
             ...remoteData,
-            name: remoteData.name || savedName,
+            name: savedName,
             results: Array.isArray(remoteData.results)
                 ? remoteData.results
                 : []
         };
-
     } catch (e) {
         console.error('Server unavailable:', e);
 
-        db.name = savedName;
-
-        if (!Array.isArray(db.results)) {
-            db.results = [];
-        }
+        db = {
+            name: savedName,
+            results: []
+        };
     }
 
-    $('profileName').textContent = db.name || 'Set profile';
+    $('profileName').textContent =
+        db.name || 'Enter your name';
 }
 
 // NAVIGATION
@@ -137,7 +136,7 @@ function requireName() {
         openProfile();
 
         $('profileMessage').textContent =
-            'Please save your name before starting. Your results are stored under your profile.';
+            'Please save your name before starting.';
 
         return false;
     }
@@ -181,12 +180,10 @@ function openModule(which) {
         html = `
             <div class="controls">
                 <label for="quickType">Practice type</label>
-
                 <select id="quickType">
                     <option value="Word">Word practice</option>
                     <option value="Sentence">Sentence practice</option>
                 </select>
-
                 <button class="primary" id="generate">
                     Generate practice →
                 </button>
@@ -200,13 +197,11 @@ function openModule(which) {
         html = `
             <div class="controls">
                 <label for="level">Choose difficulty</label>
-
                 <select id="level">
                     <option>Easy</option>
                     <option>Medium</option>
                     <option>Hard</option>
                 </select>
-
                 <button class="primary" id="generate">
                     Generate sentence →
                 </button>
@@ -220,21 +215,18 @@ function openModule(which) {
         html = `
             <div class="controls">
                 <label for="duration">Test duration</label>
-
                 <select id="duration">
                     <option value="15">15 Seconds</option>
                     <option value="30">30 Seconds</option>
                     <option value="60">1 Minute</option>
                     <option value="120">2 Minutes</option>
                 </select>
-
                 <button class="primary" id="generate">
                     Generate test →
                 </button>
             </div>
-
             <p class="muted">
-                Each duration has a shared local round text for the current day.
+                Each duration has a shared round text.
             </p>
         `;
     }
@@ -245,11 +237,8 @@ function openModule(which) {
         html = `
             <div class="custom-form">
                 <label for="customSource">Paste your own text</label>
-
                 <textarea id="customSource"
-                    placeholder="Paste a sentence or paragraph here…">
-                </textarea>
-
+                    placeholder="Paste a sentence or paragraph here…"></textarea>
                 <button class="primary" id="generate">
                     Start practice →
                 </button>
@@ -258,7 +247,6 @@ function openModule(which) {
     }
 
     $('moduleControls').innerHTML = html;
-
     $('generate').onclick = () => generate(which);
 }
 
@@ -414,11 +402,9 @@ function startClock() {
                 fmt(current.limit - elapsed);
 
             if (elapsed >= current.limit) finish();
-
         } else {
             $('clock').textContent = fmt(elapsed);
         }
-
     }, 200);
 }
 
@@ -518,7 +504,6 @@ async function finish() {
     ) return;
 
     current.finished = true;
-
     stopTimer();
 
     const a = compare();
@@ -576,7 +561,6 @@ async function finish() {
             <button class="primary" id="again">
                 ↻ &nbsp; New practice
             </button>
-
             <button class="tab" id="homeAgain">
                 Home
             </button>
@@ -645,10 +629,10 @@ $('saveName').onclick = async () => {
         return;
     }
 
+    // SAVE NAME IN THIS BROWSER
     localStorage.setItem('typingSpeedRacerName', name);
 
     db.name = name;
-
     $('profileName').textContent = name;
 
     $('profileModal').classList.add('hidden');
@@ -809,7 +793,6 @@ function drawChart(rs, k) {
     });
 
     const nums = vals.filter(v => v !== null);
-
     const max = Math.max(10, ...nums) * 1.18;
 
     const left = 42;
